@@ -63,6 +63,17 @@ ev('S.cb={"2026-11-03":{con:"Juan",dir:1,ok:0},"2026-11-05":{con:"Juan",dir:1},"
 t("deudas por persona", ev("deu()").includes("te debe 2") && ev("deu()").includes("le debes 1"));
 ev('act("sal","Juan")'); t("saldar", !ev("deu()").includes("Juan"));
 
+
+// Turno Ileko y horas extra rápidas
+ev('S=DEF();norm();S.ref="2026-11-02";rv=new Date(2026,10,1)');
+t("Ileko 8–17 = 9 h", ev("horas(T('i'))") === 9);
+t("lunes Ileko = 9 h, sábado = 0", ev("horasDia('2026-11-02')") === 9 && ev("horasDia('2026-11-07')") === 0);
+t("noviembre: 21 h extra (1 h × 21 días)", ev("res()").includes("21 h"));
+ev('act("exq","2026-11-09|60")'); t("extra rápida +1 h", ev("S.ex['2026-11-09']") === 60 && ev("horasDia('2026-11-09')") === 10);
+ev('act("exq","2026-11-08|120")'); t("domingo con 2 h extra cuenta 2 h", ev("horasDia('2026-11-08')") === 2 && ev("res()").includes("24 h"));
+ev('act("exq","2026-11-08|0")'); t("quitar extra", ev("S.ex['2026-11-08']") === undefined);
+t("pantalla aj", ev("aj().length") > 50);
+
 // Todas las pantallas y hojas se generan
 for (const v of ["cal", "cic", "tur", "per", "res"]) { let ok = true; try { ev(`tab="${v}";({cal,cic,tur,per,res})["${v}"]().length`); } catch (e) { ok = false; console.log(e.message); } t("pantalla " + v, ok); }
 for (const a of [["dia", "2026-11-03"], ["edit", "new"], ["mk"], ["fest"], ["cdia", "0"]]) { let ok = true; try { ev(`act(${JSON.stringify(a[0])},${JSON.stringify(a[1] || "")})`); } catch (e) { ok = false; console.log(e.message); } t("hoja " + a[0], ok); }

@@ -2,7 +2,7 @@
 function res(){const c=S.cfg,y=rv.getFullYear(),m=rv.getMonth(),n=new Date(y,m+1,0).getDate(),cn={},hh={};let hs=0,ex=0,sal=0,ws="",ft=0;
 const sg=x=>(x>0?"+":"")+fH(x),rw=(a,b,df)=>`<div class=row><span>${a}</span><b>${b}</b><em style="color:${df>0?"#ffa94d":df<0?"#ff6b9d":"var(--mu)"}">${df==null?"":sg(df)}</em></div>`;
 for(let d=1;d<=n;d++){const f=iso(y,m,d),t=turno(f),x=horasDia(f);hs+=x;if(S.fe[f]&&t&&!t.libre&&!t.perm&&x>0)ft++;if(t){cn[t.id]=(cn[t.id]||0)+1;hh[t.id]=(hh[t.id]||0)+x}
-if(c.modo==="d"&&x>0){const df=x-c.h;sal+=df;if(df>0){ex+=df;ws+=rw(`${DN[wdi(f)]} ${d}/${m+1}`,fH(x),df)}}
+if(c.modo==="d"&&x>0){const df=x-(c.dias[wdi(f)]?c.h:0);sal+=df;if(df>0){ex+=df;ws+=rw(`${DN[wdi(f)]} ${d}/${m+1}`,fH(x),df)}}
 if((c.modo==="s"||c.modo==="n")&&new Date(y,m,d).getDay()===c.ini){const w=semana(dn(f)),df=w-c.h;if(c.modo==="s"){sal+=df;if(df>0)ex+=df}ws+=rw(`Semana del ${d}/${m+1}`,fH(w),c.modo==="s"?df:null)}}
 if(c.modo==="m"){sal=hs-c.h;ex=Math.max(0,sal)}
 const card=(a,b)=>`<div class=tip style="margin:0"><small>${a}</small><br><b style="font-size:1.3rem">${b}</b></div>`;

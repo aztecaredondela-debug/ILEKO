@@ -26,7 +26,7 @@ h1{margin:0;font-size:1.25rem}header p{margin:0;color:var(--mu);font-size:.8rem}
 <div class="chips" id="fu"></div>
 <div class="bar"><input id="q" type="search" placeholder="Localidad o C.P."><select id="pv"><option value="">Toda Galicia</option><option value="15">A Coruña</option><option value="27">Lugo</option><option value="32">Ourense</option><option value="36">Pontevedra</option></select><button id="me" title="Cerca de mí" aria-label="Cerca de mí">📍</button></div>
 <div id="ban" hidden></div><div id="map"></div><div id="ls"><p id="st">Cargando…</p></div>
-<p class="n">Fuente: Ministerio para la Transición Ecológica. Los precios los comunican las gasolineras y pueden variar. * Venta restringida (solo clientes o flotas). Mapa © OpenStreetMap.</p>
+<p class="n">Fuente: Ministerio para la Transición Ecológica. Los precios los comunican las gasolineras y pueden variar. * Venta restringida (solo clientes o flotas). Mapa © Instituto Geográfico Nacional de España.</p>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
@@ -39,7 +39,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 const nm=s=>{const n=parseFloat(String(s==null?"":s).replace(",","."));return isNaN(n)?null:n};
 const km=(a,b,c,d)=>{const r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 12742*Math.asin(Math.sqrt(x))};
 $("#fu").innerHTML=Object.entries(FU).map(([k,v])=>`<button data-f=${k} class="${k===fuel?"on":""}">${v[0]}</button>`).join("");
-if(typeof L!=="undefined"){map=L.map("map",{zoomControl:true}).setView([42.75,-8.1],8);L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"© OpenStreetMap"}).addTo(map);lay=L.layerGroup().addTo(map)}else $("#map").hidden=true;
+if(typeof L!=="undefined"){map=L.map("map",{zoomControl:true}).fitBounds([[41.8,-9.3],[43.8,-6.7]]);L.tileLayer("https://www.ign.es/wmts/ign-base?service=WMTS&request=GetTile&version=1.0.0&Format=image/jpeg&layer=IGNBaseTodo&style=default&tilematrixset=GoogleMapsCompatible&TileMatrix={z}&TileRow={y}&TileCol={x}",{maxZoom:17,attribution:"© Instituto Geográfico Nacional de España (CC BY 4.0)"}).addTo(map);lay=L.layerGroup().addTo(map);map.on("moveend",pintar)}else $("#map").hidden=true;
 async function load(){try{const rs=await Promise.all(Object.keys(PV).map(p=>fetch(API+p).then(r=>{if(!r.ok)throw 0;return r.json()})));
 all=[];rs.forEach((d,i)=>{fecha=d.Fecha||fecha;for(const e of d.ListaEESSPrecio||[]){const la=nm(e["Latitud"]),lo=nm(e["Longitud (WGS84)"]);if(la===null||lo===null)continue;
 all.push({e,la,lo,p:Object.keys(PV)[i],rot:e["Rótulo"]||"",dir:(e["Dirección"]||"").toLowerCase(),loc:(e["Localidad"]||e["Municipio"]||"").toLowerCase(),r:e["Tipo Venta"]==="R",txt:[e["Dirección"],e["Localidad"],e["Municipio"],e["C.P."]].join(" ").toLowerCase()})}});
@@ -50,14 +50,20 @@ if(me)a=a.filter(s=>s.d<=25);a.sort((x,y)=>x.pr-y.pr);
 const n=a.length,mn=n?a[0].pr:0,mx=n?a[n-1].pr:0,cl=s=>mx===mn?0:Math.min(2,Math.floor((s.pr-mn)/(mx-mn)*3));
 const ban=$("#ban");ban.hidden=n<2;if(n>1)ban.innerHTML=`Más barata: <b>${esc(a[0].rot)}</b> en ${esc(a[0].loc)} (<b>${mn.toFixed(3)} €/l</b>). Ahorras <b>${((mx-mn)*50).toFixed(2)} €</b> al repostar 50 litros frente a la más cara.`;
 $("#ls").innerHTML=n?a.slice(0,80).map((s,i)=>`<div class=r data-i=${i}><b class="p c${cl(s)}">${s.pr.toFixed(3)}</b><div><strong>${esc(s.dir)}</strong><span>${esc(s.loc)} – ${esc(s.rot)}${s.r?" *":""}</span></div><em>${s.d!=null?s.d.toFixed(1)+" km":""}</em><a href="${go(s)}" target="_blank" rel="noopener">Ir</a></div>`).join(""):`<p id=st>No hay gasolineras con ese filtro.</p>`;
-view.a=a;if(!map)return;lay.clearLayers();const bs=[];
-a.slice(0,500).forEach(s=>{const m=L.marker([s.la,s.lo],{icon:L.divIcon({className:"",html:`<div class="pt c${cl(s)}">${s.pr.toFixed(3)}</div>`,iconSize:[54,24],iconAnchor:[27,12]})}).bindPopup(`<b>${esc(s.rot)}</b><br><span style="text-transform:capitalize">${esc(s.dir)}, ${esc(s.loc)}</span><br>${FU[fuel][0]}: <b>${s.pr.toFixed(3)} €/l</b><br>${esc(s.e["Horario"]||"")}<br><a href="${go(s)}" target="_blank" rel="noopener">Cómo llegar</a>`).addTo(lay);s.m=m;bs.push([s.la,s.lo])});
-if(me)L.circleMarker([me.la,me.lo],{radius:8,color:"#fff",fillColor:"#4aa3ff",fillOpacity:1}).addTo(lay);
-if(first||pv||t||me){if(me)map.setView([me.la,me.lo],11);else if(bs.length&&(pv||t))map.fitBounds(bs,{padding:[30,30],maxZoom:13});first=0}}
+view.a=a;view.cl=cl;if(!map)return;
+if(first||pv||t||me){const bs=a.map(s=>[s.la,s.lo]);if(me)map.setView([me.la,me.lo],11);else if(bs.length&&(pv||t))map.fitBounds(bs,{padding:[30,30],maxZoom:13});first=0}
+pintar()}
+const COL=["#1fa35b","#f59c24","#e64b38"];
+const pop=s=>`<b>${esc(s.rot)}</b><br><span style="text-transform:capitalize">${esc(s.dir)}, ${esc(s.loc)}</span><br>${FU[fuel][0]}: <b>${s.pr.toFixed(3)} €/l</b><br>${esc(s.e["Horario"]||"")}<br><a href="${go(s)}" target="_blank" rel="noopener">Cómo llegar</a>`;
+function pintar(){if(!map||!view.a)return;lay.clearLayers();const z=map.getZoom(),bd=map.getBounds().pad(.1);let k=0;
+view.a.forEach((s,i)=>{if(!bd.contains([s.la,s.lo]))return;const c=view.cl(s);
+if(i<8||(z>=12&&++k<=150))L.marker([s.la,s.lo],{icon:L.divIcon({className:"",html:`<div class="pt c${c}">${s.pr.toFixed(3)}</div>`,iconSize:[54,24],iconAnchor:[27,12]}),zIndexOffset:1000-i}).bindPopup(pop(s)).addTo(lay);
+else if(z<12)L.circleMarker([s.la,s.lo],{radius:5,color:"#fff",weight:1,fillColor:COL[c],fillOpacity:1}).bindPopup(pop(s)).addTo(lay)});
+if(me)L.circleMarker([me.la,me.lo],{radius:8,color:"#fff",fillColor:"#4aa3ff",fillOpacity:1}).addTo(lay)}
 const go=s=>`https://www.google.com/maps/dir/?api=1&destination=${s.la},${s.lo}`;
 $("#fu").onclick=e=>{const b=e.target.closest("[data-f]");if(!b)return;fuel=b.dataset.f;document.querySelectorAll("#fu button").forEach(x=>x.classList.toggle("on",x===b));view()};
 $("#q").oninput=view;$("#pv").onchange=view;
-$("#ls").onclick=e=>{const r=e.target.closest(".r");if(!r||e.target.closest("a"))return;const s=view.a[+r.dataset.i];if(s&&s.m&&map){map.setView([s.la,s.lo],15);s.m.openPopup();$("#map").scrollIntoView({behavior:"smooth",block:"center"})}};
+$("#ls").onclick=e=>{const r=e.target.closest(".r");if(!r||e.target.closest("a"))return;const s=view.a[+r.dataset.i];if(s&&map){map.setView([s.la,s.lo],15);L.popup().setLatLng([s.la,s.lo]).setContent(pop(s)).openOn(map);$("#map").scrollIntoView({behavior:"smooth",block:"center"})}};
 $("#me").onclick=()=>{if(me){me=null;$("#me").classList.remove("on");view();return}
 if(!navigator.geolocation){alert("Tu navegador no permite usar la ubicación.");return}
 navigator.geolocation.getCurrentPosition(p=>{me={la:p.coords.latitude,lo:p.coords.longitude};$("#me").classList.add("on");view()},()=>alert("No se pudo obtener tu ubicación. Revisa el permiso del navegador."),{timeout:10000})};

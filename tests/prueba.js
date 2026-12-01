@@ -74,6 +74,16 @@ ev('act("exq","2026-11-08|120")'); t("domingo con 2 h extra cuenta 2 h", ev("hor
 ev('act("exq","2026-11-08|0")'); t("quitar extra", ev("S.ex['2026-11-08']") === undefined);
 t("pantalla aj", ev("aj().length") > 50);
 
+// Limpieza de datos importados y borrar marcas
+ev('S=DEF();norm();S.turnos.push({id:"a b",cod:"X",nom:"X",c:"#fff"},{id:"ok",cod:"O",nom:"O",c:"red\\" x=1"});S.dias["2026-11-02"]="nope";S.ex["2026-11-03"]="abc";S.hd["2026-11-04"]={ini:"zz",fin:"10:00"};norm()');
+t("turno con id raro descartado", !ev('S.turnos.some(t=>t.id==="a b")'));
+t("color inválido se sustituye", ev('T("ok").c') === "#8a96a6");
+t("días y extras inválidos se descartan", ev('S.dias["2026-11-02"]') === undefined && ev('S.ex["2026-11-03"]') === undefined && ev('S.hd["2026-11-04"]') === undefined);
+ev('S=DEF();norm();S.ref="2026-11-02";S.dias["2026-11-10"]="m";S.dias["2026-11-11"]="v";marcar("__","2026-11-09","2026-11-12",false)');
+t("borrar marca respeta cambios de turno", ev('S.dias["2026-11-10"]') === "m" && ev('S.dias["2026-11-11"]') === undefined);
+ev('S=DEF();norm();S.ref="2026-11-02";S.cfg.nom="Ana";S.ex["2026-11-09"]=60;rv=new Date(2026,10,1);res()');
+t("informe: horas extra y detalle", /Horas extra: 22 h/.test(ev("infTxt()")) && ev("infTxt()").includes("L 9/11: 10 h (+2 h)") && ev("infTxt()").includes("Ana"));
+
 // Todas las pantallas y hojas se generan
 for (const v of ["cal", "cic", "tur", "per", "res"]) { let ok = true; try { ev(`tab="${v}";({cal,cic,tur,per,res})["${v}"]().length`); } catch (e) { ok = false; console.log(e.message); } t("pantalla " + v, ok); }
 for (const a of [["dia", "2026-11-03"], ["edit", "new"], ["mk"], ["fest"], ["cdia", "0"]]) { let ok = true; try { ev(`act(${JSON.stringify(a[0])},${JSON.stringify(a[1] || "")})`); } catch (e) { ok = false; console.log(e.message); } t("hoja " + a[0], ok); }

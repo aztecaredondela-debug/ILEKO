@@ -18,4 +18,8 @@ t("IDA 3, 10 personas = 80 l/s",run(3)[0]==="80 l/s"&&run(3)[1]==="288 m³/h");
 t("rocío 26 °C / 60 % = 17,63",run(5)[0]==="17,63 °C"&&run(5)[1]==="No"||run(5)[0]==="17,63 °C");
 t("tubería a 10 °C condensa",run(5)[1].startsWith("Sí"));
 t("fuera de rango >14 kW",run(0,{s:200})[3].includes("proyecto"));
+t("buscador: rocío",ev("buscar('rocio')[0].t").includes("rocío"));
+t("buscador: varias palabras",ev("buscar('ida 3').length")>0);
+t("buscador: sin resultados",ev("buscar('zzzzqq').length")===0);
+t("buscador: indexa las 6 secciones",new Set(ev("idx().map(e=>e.k)")).size===6);
 console.log(`${tt-f}/${tt} pruebas correctas`);process.exit(f?1:0);
